@@ -1,5 +1,7 @@
 # RAG Asistan
 
+[![CI](https://github.com/yelizsari/rag-asistan/actions/workflows/ci.yml/badge.svg)](https://github.com/yelizsari/rag-asistan/actions/workflows/ci.yml)
+
 Kurgusal perakende şirketi **Lumora Market**'in politika dokümanları üzerinde soru-cevap yapan basit bir RAG (Retrieval-Augmented Generation) örneği.
 
 ```
@@ -14,6 +16,8 @@ soru ──► BM25 arama (docs/) ──► en ilgili k parça ──► Claude 
 | `rag/retriever.py` | Bağımlılıksız BM25 arama; Türkçe için küçük harf, stopword ve 5 harflik kök kırpma |
 | `rag/generator.py` | Parçaları `<kaynak>` etiketleriyle Claude'a verir, cevabı akıtarak yazdırır |
 | `app.py` | Komut satırı arayüzü |
+| `tests/` | Birim testleri (Claude çağrısı sahte istemciyle test edilir, API anahtarı gerekmez) |
+| `eval/` | 25 soruluk arama kalitesi ölçüm seti ve script |
 
 ## Kurulum
 
@@ -50,7 +54,30 @@ API anahtarı ayarlıysa bu parçalar Claude'a gönderilir ve cevap, kaynak numa
 
 Kendi dokümanlarınızı kullanmak için `docs/` klasörüne `.md` veya `.txt` dosyası koymanız yeterli.
 
+## Testler
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+## Arama kalitesi
+
+`eval/sorular.jsonl` içinde 25 soru ve her birinin doğru kaynağı var. Sorular dokümandaki kelimeleri tekrar etmek yerine bir müşterinin soracağı gibi yazıldı.
+
+```bash
+python eval/evaluate.py
+```
+
+| Ölçüt | BM25 |
+|---|---|
+| hit@1 (doğru bölüm ilk sırada) | %80 |
+| recall@3 (doğru bölüm ilk 3'te) | %92 |
+| MRR | 0.86 |
+
+Kaçırılan sorular eş anlamlı ifadelerden kaynaklanıyor ("internetten" ↔ "online", "iki saat" ↔ "2 Saatte"). Kelime tabanlı aramanın bilinen sınırı; anlamsal (embedding) arama eklemek için doğal bir sonraki adım. CI, recall@3 %85'in altına düşerse başarısız olur.
+
 ## Notlar
 
 - Model: `claude-opus-5-5`, `effort: low` (kısa soru-cevap için). Güvenlik reddi durumunda `fallbacks: "default"` ile otomatik model geçişi açık.
-- Sonraki adımlar: BM25 yerine/yanına embedding tabanlı arama (hibrit), yeniden sıralama (rerank), küçük bir değerlendirme seti.
+- Sonraki adımlar: BM25 yerine/yanına embedding tabanlı arama (hibrit), yeniden sıralama (rerank) ve bunları `eval/` ile BM25 karşısında ölçmek.
