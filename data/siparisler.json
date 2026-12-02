@@ -1,0 +1,13 @@
+{
+  "LM-1001": {"musteri": "Deniz K.", "durum": "teslim edildi", "kanal": "online", "siparis_tarihi": "2026-11-20", "teslim_tarihi": "2026-11-22", "tutar": 1249.90,
+              "urunler": [{"ad": "Keten gömlek", "kategori": "giyim"}, {"ad": "Yüz kremi", "kategori": "kozmetik"}]},
+  "LM-1002": {"musteri": "Ece T.", "durum": "kargoda", "kanal": "online", "siparis_tarihi": "2026-11-30", "teslim_tarihi": null, "tutar": 389.00,
+              "kargo_takip": "KRG-55120", "tahmini_teslim": "2026-12-03",
+              "urunler": [{"ad": "Kupa seti", "kategori": "ev"}]},
+  "LM-1003": {"musteri": "Mert A.", "durum": "teslim edildi", "kanal": "online", "siparis_tarihi": "2026-10-15", "teslim_tarihi": "2026-10-17", "tutar": 2899.00,
+              "urunler": [{"ad": "Kablosuz kulaklık", "kategori": "elektronik"}]},
+  "LM-1004": {"musteri": "Selin Y.", "durum": "hazırlanıyor", "kanal": "online", "siparis_tarihi": "2026-12-02", "teslim_tarihi": null, "tutar": 159.90,
+              "urunler": [{"ad": "Çikolata kutusu", "kategori": "gıda"}]},
+  "LM-1005": {"musteri": "Can B.", "durum": "teslim edildi", "kanal": "mağazadan teslim", "siparis_tarihi": "2026-11-05", "teslim_tarihi": "2026-11-08", "tutar": 749.50,
+              "urunler": [{"ad": "Pamuklu pijama", "kategori": "iç giyim"}, {"ad": "Kaşmir atkı", "kategori": "aksesuar"}]}
+}

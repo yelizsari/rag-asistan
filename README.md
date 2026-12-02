@@ -2,10 +2,19 @@
 
 [![CI](https://github.com/yelizsari/rag-asistan/actions/workflows/ci.yml/badge.svg)](https://github.com/yelizsari/rag-asistan/actions/workflows/ci.yml)
 
-Kurgusal perakende şirketi **Lumora Market**'in politika dokümanları üzerinde soru-cevap yapan basit bir RAG (Retrieval-Augmented Generation) örneği.
+> **English summary.** A customer-support assistant for a fictional retailer (*Lumora Market*), built on Claude. It combines **retrieval** (dependency-free BM25 over policy docs, with a 25-question eval: recall@3 92%) and **tool use**: Claude decides on its own when to search the docs, look up an order, compute return eligibility or shipping cost, running a manual agentic loop with strict tool schemas. 24 unit tests (the Claude client is faked, no API key needed) and a retrieval-quality gate run in CI on Python 3.11–3.13. Docs and code comments are in Turkish.
 
-```
-soru ──► BM25 arama (docs/) ──► en ilgili k parça ──► Claude (kaynaklı cevap, [n] atıflı)
+Kurgusal perakende şirketi **Lumora Market** için Claude tabanlı bir müşteri asistanı. İki modu var:
+
+- **Ajan modu (varsayılan, tool use):** Claude soruya göre hangi aracı çağıracağına kendisi karar verir: dokümanlarda arama, sipariş durumu sorgulama, iade hakkı hesaplama, kargo ücreti hesaplama.
+- **Klasik RAG (`--basit`):** soru → BM25 arama → en ilgili parçalar → tek Claude çağrısıyla kaynaklı cevap.
+
+```mermaid
+flowchart LR
+    Q[Soru] --> C{Claude}
+    C -- araç çağrısı --> T["Araçlar (rag/tools.py)<br/>dokuman_ara · siparis_durumu<br/>iade_hakki · kargo_ucreti"]
+    T -- sonuç --> C
+    C -- yeterli bilgi --> A[Cevap]
 ```
 
 ## Yapı
@@ -15,8 +24,11 @@ soru ──► BM25 arama (docs/) ──► en ilgili k parça ──► Claude 
 | `rag/ingest.py` | `docs/` altındaki `.md`/`.txt` dosyalarını başlıklara göre, uzun bölümleri örtüşmeli olarak parçalar |
 | `rag/retriever.py` | Bağımlılıksız BM25 arama; Türkçe için küçük harf, stopword ve 5 harflik kök kırpma |
 | `rag/generator.py` | Parçaları `<kaynak>` etiketleriyle Claude'a verir, cevabı akıtarak yazdırır |
+| `rag/tools.py` | Araçlar ve şemaları (`strict: true`); iade kuralı dokümandaki 30 gün ve kategori istisnalarıyla aynı |
+| `rag/agent.py` | Ajan döngüsü: Claude araç ister → çalıştırılır → sonuç geri verilir; hata `is_error` ile modele bildirilir, adım sınırı 8 |
+| `data/siparisler.json` | Kurgusal 5 sipariş (teslim edilmiş, kargoda, hazırlanıyor, süresi dolmuş, iade edilemeyen kategori) |
 | `app.py` | Komut satırı arayüzü |
-| `tests/` | Birim testleri (Claude çağrısı sahte istemciyle test edilir, API anahtarı gerekmez) |
+| `tests/` | 24 birim testi: parçalama, arama, araçlar (sınır günleri dahil), ajan döngüsü (paralel araç çağrısı, hata, ret, adım sınırı). Claude sahte istemciyle taklit edilir, API anahtarı gerekmez |
 | `eval/` | 25 soruluk arama kalitesi ölçüm seti ve script |
 
 ## Kurulum
@@ -30,10 +42,13 @@ export ANTHROPIC_API_KEY=...   # veya: ant auth login
 ## Kullanım
 
 ```bash
-python app.py "Online siparişi nasıl iade ederim, para ne zaman gelir?"
-python app.py                              # etkileşimli mod
-python app.py --sadece-arama "taksit"      # API anahtarı gerekmez, sadece arama
+python app.py "LM-1001 siparişimdeki ürünleri iade edebilir miyim?"   # ajan modu
+python app.py --basit "Online siparişi nasıl iade ederim?"            # klasik RAG
+python app.py                                                         # etkileşimli mod
+python app.py --sadece-arama "taksit"                                 # API anahtarı gerekmez
 ```
+
+Ajan modunda çağrılan araçlar ekranda görünür (`🔧 iade_hakki(siparis_no='LM-1001')` gibi). Demo siparişleri: `LM-1001` … `LM-1005`. Demo her zaman aynı sonucu versin diye "bugün" 2 Aralık 2026 olarak sabitlenmiştir (`rag/tools.py` → `DEMO_BUGUN`).
 
 ### Örnek çıktı (`--sadece-arama`)
 
@@ -80,4 +95,5 @@ Kaçırılan sorular eş anlamlı ifadelerden kaynaklanıyor ("internetten" ↔ 
 ## Notlar
 
 - Model: `claude-opus-5-5`, `effort: low` (kısa soru-cevap için). Güvenlik reddi durumunda `fallbacks: "default"` ile otomatik model geçişi açık.
+- Ajan döngüsü bilerek elle yazıldı (SDK'nın tool runner'ı yerine): her adım görünür ve sahte istemciyle test edilebilir.
 - Sonraki adımlar: BM25 yerine/yanına embedding tabanlı arama (hibrit), yeniden sıralama (rerank) ve bunları `eval/` ile BM25 karşısında ölçmek.
